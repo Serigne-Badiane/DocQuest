@@ -22,5 +22,8 @@ RUN mkdir -p /app/uploads
 # Port Flask
 EXPOSE 5000
 
+# Variable d'environnement pour Flask
+ENV FLASK_APP=app.main:app
+
 # Commande de démarrage (dev avec rechargement auto)
 CMD ["python", "-m", "flask", "run", "--host=0.0.0.0", "--port=5000", "--reload"]
