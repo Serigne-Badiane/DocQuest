@@ -1,0 +1,116 @@
+version: '3.8'
+
+services:
+  # ===========================================
+  # BASE DE DONNÉES POSTGRESQL + PGVECTOR
+  # ===========================================
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: docquest-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-docquest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docquest_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-docquest}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-docquest}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - docquest-network
+
+  # ===========================================
+  # OLLAMA - MOTEUR LLM LOCAL
+  # ===========================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: docquest-ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    # Décommenter pour support GPU NVIDIA
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - docquest-network
+
+  # ===========================================
+  # BACKEND FLASK + LANGCHAIN
+  # ===========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: docquest-backend
+    environment:
+      - FLASK_ENV=${FLASK_ENV:-development}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-docquest}:${POSTGRES_PASSWORD:-docquest_secret}@db:5432/${POSTGRES_DB:-docquest}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LLM_MODEL=${LLM_MODEL:-mixtral:8x7b}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
+    volumes:
+      - ./backend/app:/app/app
+      - upload_data:/app/uploads
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    networks:
+      - docquest-network
+
+  # ===========================================
+  # FRONTEND REACT
+  # ===========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: docquest-frontend
+    environment:
+      - REACT_APP_API_URL=http://localhost:5000
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - docquest-network
+
+# ===========================================
+# VOLUMES PERSISTANTS
+# ===========================================
+volumes:
+  postgres_data:
+    name: docquest-postgres-data
+  ollama_data:
+    name: docquest-ollama-data
+  upload_data:
+    name: docquest-uploads
+
+# ===========================================
+# RÉSEAU INTERNE
+# ===========================================
+networks:
+  docquest-network:
+    name: docquest-network
+    driver: bridge

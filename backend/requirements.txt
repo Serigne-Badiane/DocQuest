@@ -1,0 +1,23 @@
+# Framework Web
+flask==3.0.0
+flask-cors==4.0.0
+python-dotenv==1.0.0
+
+# Base de données
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+pgvector==0.2.4
+
+# LangChain + Ollama
+langchain==0.1.0
+langchain-community==0.0.10
+langchain-core==0.1.10
+
+# Extraction de documents
+pypdf==3.17.4
+python-docx==1.1.0
+unstructured==0.11.0
+
+# Utilitaires
+pydantic==2.5.2
+tiktoken==0.5.2

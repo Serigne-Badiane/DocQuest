@@ -1,0 +1,67 @@
+# ===========================================
+# ENVIRONNEMENT
+# ===========================================
+.env
+.env.local
+.env.*.local
+
+# ===========================================
+# PYTHON / BACKEND
+# ===========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.mypy_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# ===========================================
+# NODE / FRONTEND
+# ===========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+frontend/build/
+frontend/.cache/
+
+# ===========================================
+# IDE
+# ===========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ===========================================
+# UPLOADS & DONNÉES LOCALES
+# ===========================================
+uploads/
+*.pdf
+*.docx
+!docs/*.pdf
+
+# ===========================================
+# DOCKER
+# ===========================================
+# Ne pas ignorer les Dockerfiles et docker-compose
+
+# ===========================================
+# DIVERS
+# ===========================================
+*.log
+tmp/
+temp/
+tmpclaude-*
