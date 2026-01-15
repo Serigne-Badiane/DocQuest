@@ -1,14 +1,10 @@
 import os
 import uuid
-from datetime import datetime
 from flask import jsonify, request, current_app
 from werkzeug.utils import secure_filename
 from app.routes import documents_bp
-from app.models import db, Document, Chunk, Question
-from app.services.document import DocumentService
-from app.services.chunking import ChunkingService
-from app.services.embedding import EmbeddingService
-from app.services.llm import LLMService
+from app.models import db, Document, Chunk
+from app.services.processing import process_document_async
 from app.config import Config
 
 
@@ -31,9 +27,41 @@ def get_document(doc_id):
     return jsonify(doc.to_dict())
 
 
+@documents_bp.route('/<int:doc_id>/progress', methods=['GET'])
+def get_document_progress(doc_id):
+    """Récupère la progression du traitement d'un document."""
+    doc = Document.query.get_or_404(doc_id)
+
+    # Calculer le pourcentage
+    if doc.status == 'completed':
+        percentage = 100
+    elif doc.status == 'error':
+        percentage = 0
+    elif doc.progress_total > 0:
+        # Pondération: extraction=5%, chunking=5%, embedding+questions=90%
+        if doc.progress_stage == 'extraction':
+            percentage = 2
+        elif doc.progress_stage == 'chunking':
+            percentage = 5
+        else:
+            percentage = 10 + int((doc.progress_current / doc.progress_total) * 90)
+    else:
+        percentage = 0
+
+    return jsonify({
+        'id': doc.id,
+        'status': doc.status,
+        'stage': doc.progress_stage,
+        'current': doc.progress_current,
+        'total': doc.progress_total,
+        'percentage': percentage,
+        'error_message': doc.error_message,
+    })
+
+
 @documents_bp.route('', methods=['POST'])
 def upload_document():
-    """Upload et traite un nouveau document."""
+    """Upload et lance le traitement d'un nouveau document."""
     if 'file' not in request.files:
         return jsonify({'error': 'Aucun fichier fourni'}), 400
 
@@ -60,79 +88,16 @@ def upload_document():
         original_filename=original_filename,
         file_type=file_ext,
         file_size=os.path.getsize(file_path),
-        status='processing'
+        status='processing',
+        progress_stage='pending'
     )
     db.session.add(doc)
     db.session.commit()
 
-    # Traiter le document (synchrone pour le MVP)
-    try:
-        _process_document(doc, file_path)
-        doc.status = 'completed'
-        doc.processed_at = datetime.utcnow()
-    except Exception as e:
-        doc.status = 'error'
-        doc.error_message = str(e)
-
-    db.session.commit()
+    # Lancer le traitement en arrière-plan
+    process_document_async(current_app._get_current_object(), doc.id, file_path)
 
     return jsonify(doc.to_dict()), 201
-
-
-def _process_document(doc: Document, file_path: str):
-    """Pipeline de traitement du document."""
-    # 1. Extraction du texte
-    doc_service = DocumentService()
-    extraction = doc_service.extract_text(file_path)
-
-    doc.title = extraction['metadata'].get('title') or doc.original_filename
-    doc.author = extraction['metadata'].get('author')
-    doc.page_count = extraction.get('page_count')
-
-    # 2. Chunking
-    chunking_service = ChunkingService()
-
-    if extraction.get('pages'):
-        chunks_data = chunking_service.split_with_pages(extraction['pages'])
-    else:
-        chunks_data = chunking_service.split_text(extraction['text'])
-
-    # 3. Embedding et génération de questions pour chaque chunk
-    embedding_service = EmbeddingService()
-    llm_service = LLMService()
-
-    for chunk_data in chunks_data:
-        # Créer le chunk
-        chunk = Chunk(
-            document_id=doc.id,
-            content=chunk_data['content'],
-            chunk_index=chunk_data['index'],
-            page_start=chunk_data.get('page_start'),
-            page_end=chunk_data.get('page_end'),
-            char_start=chunk_data.get('char_start'),
-            char_end=chunk_data.get('char_end'),
-        )
-
-        # Générer l'embedding
-        chunk.embedding = embedding_service.embed_text(chunk_data['content'])
-
-        db.session.add(chunk)
-        db.session.flush()  # Pour obtenir l'ID du chunk
-
-        # Générer les questions
-        questions = llm_service.generate_questions(chunk_data['content'])
-
-        for q_data in questions:
-            question = Question(
-                chunk_id=chunk.id,
-                content=q_data['content'],
-                question_type=q_data.get('question_type'),
-                difficulty=q_data.get('difficulty'),
-                order_index=q_data.get('order_index', 0),
-            )
-            db.session.add(question)
-
-    db.session.commit()
 
 
 @documents_bp.route('/<int:doc_id>', methods=['DELETE'])

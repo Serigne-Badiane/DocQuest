@@ -5,6 +5,7 @@ import UploadPage from './pages/UploadPage';
 import DocumentsPage from './pages/DocumentsPage';
 import DocumentViewPage from './pages/DocumentViewPage';
 import ChatPage from './pages/ChatPage';
+import StudentUploadPage from './pages/StudentUploadPage';
 import StudentTrainingPage from './pages/StudentTrainingPage';
 import HelpPage from './pages/HelpPage';
 
@@ -26,7 +27,9 @@ function App() {
 
           {/* Routes Etudiant */}
           <Route path="student">
+            <Route path="upload" element={<StudentUploadPage />} />
             <Route path="training" element={<StudentTrainingPage />} />
+            <Route path="training/:docId" element={<StudentTrainingPage />} />
             <Route path="help" element={<HelpPage />} />
           </Route>
 

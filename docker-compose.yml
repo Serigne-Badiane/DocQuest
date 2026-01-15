@@ -1,11 +1,11 @@
-version: '3.8'
+
 
 services:
   # ===========================================
   # BASE DE DONNÉES POSTGRESQL + PGVECTOR
   # ===========================================
   db:
-    image: pgvector/pgvector:pg16
+    image: ankane/pgvector:latest
     container_name: docquest-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-docquest}

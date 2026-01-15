@@ -20,6 +20,8 @@ export const documentsApi = {
 
   getChunks: (id) => api.get(`/documents/${id}/chunks`),
 
+  getProgress: (id) => api.get(`/documents/${id}/progress`),
+
   upload: (file, onProgress) => {
     const formData = new FormData();
     formData.append('file', file);
@@ -36,8 +38,6 @@ export const documentsApi = {
   },
 
   delete: (id) => api.delete(`/documents/${id}`),
-
-  process: (id) => api.post(`/documents/${id}/process`),
 };
 
 // ==========================================

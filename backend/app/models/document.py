@@ -26,6 +26,11 @@ class Document(db.Model):
 
     error_message = db.Column(db.Text)
 
+    # Progression du traitement
+    progress_current = db.Column(db.Integer, default=0)  # Chunk actuel
+    progress_total = db.Column(db.Integer, default=0)    # Total de chunks
+    progress_stage = db.Column(db.String(50))            # extraction, chunking, embedding, questions
+
     # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     processed_at = db.Column(db.DateTime)
@@ -42,6 +47,7 @@ class Document(db.Model):
         return {
             'id': self.id,
             'filename': self.original_filename,
+            'original_filename': self.original_filename,
             'file_type': self.file_type,
             'file_size': self.file_size,
             'title': self.title,
@@ -49,6 +55,9 @@ class Document(db.Model):
             'page_count': self.page_count,
             'status': self.status,
             'error_message': self.error_message,
+            'progress_current': self.progress_current,
+            'progress_total': self.progress_total,
+            'progress_stage': self.progress_stage,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'processed_at': self.processed_at.isoformat() if self.processed_at else None,
             'chunk_count': self.chunks.count(),
