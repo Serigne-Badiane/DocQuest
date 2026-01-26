@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { FileText, ChevronRight, ChevronLeft, Eye, EyeOff, Upload, Trash2 } from 'lucide-react';
+import { FileText, ChevronRight, ChevronLeft, Eye, EyeOff, Upload, Trash2, BarChart3 } from 'lucide-react';
 import { documentsApi, questionsApi } from '../services/api';
 
 function StudentTrainingPage() {
@@ -102,7 +102,7 @@ function StudentTrainingPage() {
           </p>
         </div>
 
-        <Link to="/student/upload" className="btn btn-primary" style={{ marginBottom: '1.5rem' }}>
+        <Link to="/upload" className="btn btn-primary" style={{ marginBottom: '1.5rem' }}>
           <Upload size={18} />
           Importer mon rapport
         </Link>
@@ -139,6 +139,13 @@ function StudentTrainingPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+                  <Link
+                    to={`/dashboard/${doc.id}`}
+                    className="btn btn-secondary"
+                    title="Tableau de bord"
+                  >
+                    <BarChart3 size={16} />
+                  </Link>
                   <button
                     className="btn btn-primary"
                     style={{ flex: 1 }}
@@ -166,7 +173,7 @@ function StudentTrainingPage() {
   return (
     <div>
       <div className="page-header" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <button className="btn btn-secondary" onClick={() => { setSelectedDoc(null); navigate('/student/training'); }}>
+        <button className="btn btn-secondary" onClick={() => { setSelectedDoc(null); navigate('/training'); }}>
           Mes rapports
         </button>
         <div>

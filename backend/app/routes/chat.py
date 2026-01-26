@@ -1,78 +1,79 @@
 from flask import jsonify, request
 from app.routes import chat_bp
 from app.models import Document
-from app.services.rag import RAGService
+from app.services.seb import SEBService
+
+seb_service = SEBService()
 
 
-@chat_bp.route('/query', methods=['POST'])
-def chat_query():
+@chat_bp.route('/seb/<int:document_id>', methods=['POST'])
+def seb_chat(document_id):
     """
-    Endpoint principal du chatbot RAG.
+    Endpoint du chatbot SEB.
 
     Body JSON:
-        - question: str (requis)
-        - document_id: int (optionnel, si absent recherche dans tous les docs)
+        - message: str (requis)
+        - history: list (optionnel) - historique de conversation
     """
     data = request.get_json()
 
-    if not data or 'question' not in data:
-        return jsonify({'error': 'La question est requise'}), 400
+    if not data or 'message' not in data:
+        return jsonify({'error': 'Le message est requis'}), 400
 
-    question = data['question']
-    document_id = data.get('document_id')
+    # Vérifier que le document existe
+    doc = Document.query.get(document_id)
+    if not doc:
+        return jsonify({'error': 'Document non trouvé'}), 404
 
-    rag_service = RAGService()
+    if doc.status != 'completed':
+        return jsonify({'error': 'Le document n\'est pas encore traité'}), 400
 
-    if document_id:
-        # Vérifier que le document existe
-        doc = Document.query.get(document_id)
-        if not doc:
-            return jsonify({'error': 'Document non trouvé'}), 404
+    message = data['message']
+    history = data.get('history', [])
 
-        if doc.status != 'completed':
-            return jsonify({'error': 'Le document n\'est pas encore traité'}), 400
-
-        result = rag_service.query(question, document_id)
-    else:
-        result = rag_service.query_all_documents(question)
+    result = seb_service.chat(document_id, message, history)
 
     return jsonify(result)
 
 
-@chat_bp.route('/suggest', methods=['POST'])
-def suggest_questions():
+@chat_bp.route('/seb/welcome', methods=['GET'])
+def seb_welcome():
     """
-    Suggère des questions basées sur le contenu du document.
-    Utile pour guider l'utilisateur sur ce qu'il peut demander.
+    Retourne le message d'accueil de SEB.
     """
-    data = request.get_json()
-    document_id = data.get('document_id')
+    return jsonify({
+        'welcome_message': seb_service.get_welcome_message(),
+        'quick_questions': seb_service.get_quick_questions()
+    })
 
-    if not document_id:
-        return jsonify({'error': 'document_id est requis'}), 400
 
-    doc = Document.query.get_or_404(document_id)
+@chat_bp.route('/seb/<int:document_id>/suggestions', methods=['GET'])
+def seb_suggestions(document_id):
+    """
+    Retourne des suggestions de questions contextuelles.
+    """
+    doc = Document.query.get(document_id)
+    if not doc:
+        return jsonify({'error': 'Document non trouvé'}), 404
 
-    # Récupérer quelques questions existantes comme suggestions
+    # Questions génériques + questions spécifiques au document
     from app.models import Question, Chunk
 
-    sample_questions = Question.query\
+    generic_questions = seb_service.get_quick_questions()
+
+    # Récupérer quelques questions générées pour ce document
+    doc_questions = Question.query\
         .join(Chunk)\
         .filter(Chunk.document_id == document_id)\
-        .limit(5)\
+        .limit(3)\
         .all()
 
-    suggestions = [
-        "De quoi parle ce rapport ?",
-        "Quelles sont les compétences mentionnées ?",
-        "L'étudiant parle-t-il de difficultés rencontrées ?",
+    specific_questions = [
+        f"Comment pourrais-je mieux expliquer: {q.content}" for q in doc_questions
     ]
 
-    # Ajouter des questions générées
-    for q in sample_questions:
-        suggestions.append(q.content)
-
     return jsonify({
-        'document': doc.to_dict(),
-        'suggestions': suggestions[:8]  # Max 8 suggestions
+        'generic': generic_questions,
+        'specific': specific_questions,
+        'document': doc.to_dict()
     })

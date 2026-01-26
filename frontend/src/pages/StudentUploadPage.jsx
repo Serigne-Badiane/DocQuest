@@ -5,12 +5,14 @@ import { documentsApi } from '../services/api';
 
 const STAGE_LABELS = {
   pending: 'En attente...',
-  extraction: 'Extraction du texte...',
-  chunking: 'Découpage en sections...',
-  embedding: 'Analyse sémantique...',
-  questions: 'Génération des questions...',
-  completed: 'Terminé !',
+  extraction: 'Lecture de votre rapport...',
+  chunking: 'Analyse de la structure...',
+  embedding: 'Compréhension du contenu...',
+  questions: 'Préparation des questions de soutenance...',
+  completed: 'Votre rapport est prêt !',
 };
+
+const STORAGE_KEY = 'docquest-processing';
 
 function StudentUploadPage() {
   const navigate = useNavigate();
@@ -23,6 +25,25 @@ function StudentUploadPage() {
   const [documentId, setDocumentId] = useState(null);
   const pollingRef = useRef(null);
 
+  // Au chargement, vérifier s'il y a un traitement en cours
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const { docId, timestamp } = JSON.parse(saved);
+        // Ignorer si plus de 30 minutes
+        if (Date.now() - timestamp < 30 * 60 * 1000) {
+          setDocumentId(docId);
+          setProcessing(true);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     if (documentId && processing) {
       pollingRef.current = setInterval(async () => {
@@ -33,12 +54,14 @@ function StudentUploadPage() {
           if (response.data.status === 'completed') {
             clearInterval(pollingRef.current);
             setProcessing(false);
+            localStorage.removeItem(STORAGE_KEY);
             setTimeout(() => {
-              navigate(`/student/training/${documentId}`);
+              navigate(`/dashboard/${documentId}`);
             }, 1500);
           } else if (response.data.status === 'error') {
             clearInterval(pollingRef.current);
             setProcessing(false);
+            localStorage.removeItem(STORAGE_KEY);
             setError(response.data.error_message || 'Erreur lors du traitement');
           }
         } catch (err) {
@@ -90,9 +113,15 @@ function StudentUploadPage() {
 
     try {
       const response = await documentsApi.upload(file, setUploadProgress);
-      setDocumentId(response.data.id);
+      const docId = response.data.id;
+      setDocumentId(docId);
       setUploading(false);
       setProcessing(true);
+      // Sauvegarder l'état pour pouvoir reprendre après changement d'onglet
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        docId,
+        timestamp: Date.now()
+      }));
     } catch (err) {
       setError(err.response?.data?.error || 'Erreur lors de l\'upload');
       setUploading(false);
@@ -137,7 +166,7 @@ function StudentUploadPage() {
           <CheckCircle size={48} style={{ color: 'var(--success)', marginBottom: '1rem' }} />
           <p style={{ fontWeight: 500, color: 'var(--success)' }}>Analyse terminée !</p>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-light)', marginTop: '0.5rem' }}>
-            Redirection vers l'entrainement...
+            Redirection vers le tableau de bord...
           </p>
         </>
       );

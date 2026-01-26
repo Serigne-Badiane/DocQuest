@@ -53,15 +53,36 @@ export const questionsApi = {
 };
 
 // ==========================================
-// CHAT (RAG)
+// CHAT (SEB)
 // ==========================================
 
 export const chatApi = {
-  query: (question, documentId = null) =>
-    api.post('/chat/query', { question, document_id: documentId }),
+  sebChat: (documentId, message, history = []) =>
+    api.post(`/chat/seb/${documentId}`, { message, history }),
 
-  getSuggestions: (documentId) =>
-    api.post('/chat/suggest', { document_id: documentId }),
+  sebWelcome: () => api.get('/chat/seb/welcome'),
+
+  sebSuggestions: (documentId) =>
+    api.get(`/chat/seb/${documentId}/suggestions`),
+};
+
+// ==========================================
+// ANALYSIS (Dashboard)
+// ==========================================
+
+export const analysisApi = {
+  getAnalysis: (documentId) => api.get(`/analysis/documents/${documentId}`),
+};
+
+// ==========================================
+// SPELLING (Orthographe)
+// ==========================================
+
+export const spellingApi = {
+  check: (documentId, enhance = false) =>
+    api.get(`/spelling/documents/${documentId}?enhance=${enhance}`),
+
+  health: () => api.get('/spelling/health'),
 };
 
 // ==========================================

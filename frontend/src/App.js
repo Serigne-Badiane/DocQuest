@@ -1,13 +1,11 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
-import UploadPage from './pages/UploadPage';
-import DocumentsPage from './pages/DocumentsPage';
-import DocumentViewPage from './pages/DocumentViewPage';
-import ChatPage from './pages/ChatPage';
 import StudentUploadPage from './pages/StudentUploadPage';
+import DashboardPage from './pages/DashboardPage';
+import SpellingPage from './pages/SpellingPage';
 import StudentTrainingPage from './pages/StudentTrainingPage';
-import HelpPage from './pages/HelpPage';
+import SEBPage from './pages/SEBPage';
 
 function App() {
   return (
@@ -15,26 +13,18 @@ function App() {
       <Routes>
         <Route path="/" element={<Layout />}>
           {/* Redirection par défaut */}
-          <Route index element={<Navigate to="/teacher/upload" replace />} />
+          <Route index element={<Navigate to="/upload" replace />} />
 
-          {/* Routes Professeur */}
-          <Route path="teacher">
-            <Route path="upload" element={<UploadPage />} />
-            <Route path="documents" element={<DocumentsPage />} />
-            <Route path="documents/:id" element={<DocumentViewPage />} />
-            <Route path="chat" element={<ChatPage />} />
-          </Route>
-
-          {/* Routes Etudiant */}
-          <Route path="student">
-            <Route path="upload" element={<StudentUploadPage />} />
-            <Route path="training" element={<StudentTrainingPage />} />
-            <Route path="training/:docId" element={<StudentTrainingPage />} />
-            <Route path="help" element={<HelpPage />} />
-          </Route>
+          {/* Routes Étudiant */}
+          <Route path="upload" element={<StudentUploadPage />} />
+          <Route path="dashboard/:docId" element={<DashboardPage />} />
+          <Route path="spelling/:docId" element={<SpellingPage />} />
+          <Route path="training" element={<StudentTrainingPage />} />
+          <Route path="training/:docId" element={<StudentTrainingPage />} />
+          <Route path="seb/:docId" element={<SEBPage />} />
 
           {/* 404 */}
-          <Route path="*" element={<Navigate to="/teacher/upload" replace />} />
+          <Route path="*" element={<Navigate to="/upload" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

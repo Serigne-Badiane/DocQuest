@@ -11,7 +11,8 @@ class ChunkingService:
             chunk_size=Config.CHUNK_SIZE,
             chunk_overlap=Config.CHUNK_OVERLAP,
             length_function=len,
-            separators=["\n\n", "\n", ". ", " ", ""]
+            # Ne jamais couper au milieu d'un mot (pas de "" à la fin)
+            separators=["\n\n", "\n", ". ", ", ", " "]
         )
 
     def split_text(self, text: str) -> List[dict]:

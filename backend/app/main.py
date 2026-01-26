@@ -14,11 +14,13 @@ def create_app(config_class=Config):
     db.init_app(app)
 
     # Enregistrement des blueprints
-    from app.routes import documents_bp, questions_bp, chat_bp, health_bp
+    from app.routes import documents_bp, questions_bp, chat_bp, health_bp, analysis_bp, spelling_bp
     app.register_blueprint(documents_bp)
     app.register_blueprint(questions_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(health_bp)
+    app.register_blueprint(analysis_bp)
+    app.register_blueprint(spelling_bp)
 
     # Création des tables (dev only)
     with app.app_context():

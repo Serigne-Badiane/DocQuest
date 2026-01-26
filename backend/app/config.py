@@ -35,3 +35,6 @@ class Config:
     UPLOAD_FOLDER = os.getenv('UPLOAD_FOLDER', '/app/uploads')
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50 MB max
     ALLOWED_EXTENSIONS = {'pdf', 'docx'}
+
+    # LanguageTool
+    LANGUAGETOOL_URL = os.getenv('LANGUAGETOOL_URL', 'http://localhost:8010')

@@ -1,15 +1,26 @@
 import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useParams, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Upload,
-  FileText,
-  MessageSquare,
+  BarChart3,
+  SpellCheck,
   GraduationCap,
+  MessageCircle,
   HelpCircle,
 } from 'lucide-react';
 
 function Layout() {
+  const location = useLocation();
+
+  // Extraire docId de l'URL si présent
+  const getDocIdFromPath = () => {
+    const match = location.pathname.match(/\/(dashboard|spelling|training|seb)\/(\d+)/);
+    return match ? match[2] : null;
+  };
+
+  const currentDocId = getDocIdFromPath();
+
   return (
     <div className="app-container">
       <aside className="sidebar">
@@ -20,58 +31,60 @@ function Layout() {
 
         <nav>
           <div className="nav-section">
-            <div className="nav-section-title">Professeur</div>
+            <div className="nav-section-title">Mon Rapport</div>
             <NavLink
-              to="/teacher/upload"
+              to="/upload"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
               <Upload size={20} />
-              Importer un rapport
+              Importer
             </NavLink>
             <NavLink
-              to="/teacher/documents"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <FileText size={20} />
-              Mes documents
-            </NavLink>
-            <NavLink
-              to="/teacher/chat"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <MessageSquare size={20} />
-              Investigation
-            </NavLink>
-          </div>
-
-          <div className="nav-section">
-            <div className="nav-section-title">Etudiant</div>
-            <NavLink
-              to="/student/upload"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <Upload size={20} />
-              Importer mon rapport
-            </NavLink>
-            <NavLink
-              to="/student/training"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              to="/training"
+              className={({ isActive }) => `nav-link ${isActive || location.pathname.startsWith('/training/') ? 'active' : ''}`}
             >
               <GraduationCap size={20} />
               Mes rapports
             </NavLink>
-            <NavLink
-              to="/student/help"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <HelpCircle size={20} />
-              Aide
-            </NavLink>
           </div>
+
+          {currentDocId && (
+            <div className="nav-section">
+              <div className="nav-section-title">Analyse</div>
+              <NavLink
+                to={`/dashboard/${currentDocId}`}
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              >
+                <BarChart3 size={20} />
+                Tableau de bord
+              </NavLink>
+              <NavLink
+                to={`/spelling/${currentDocId}`}
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              >
+                <SpellCheck size={20} />
+                Orthographe
+              </NavLink>
+              <NavLink
+                to={`/seb/${currentDocId}`}
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              >
+                <MessageCircle size={20} />
+                Assistant SEB
+              </NavLink>
+              <NavLink
+                to={`/training/${currentDocId}`}
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              >
+                <HelpCircle size={20} />
+                Entrainement
+              </NavLink>
+            </div>
+          )}
         </nav>
 
         <div style={{ marginTop: 'auto', fontSize: '0.75rem', color: 'var(--text-light)' }}>
-          DocQuest v0.1.0
+          DocQuest v0.2.0
           <br />
           100% Local - RGPD
         </div>

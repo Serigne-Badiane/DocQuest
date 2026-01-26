@@ -14,18 +14,24 @@ class LLMService:
 
     def generate_questions(self, text: str) -> List[dict]:
         """
-        Génère des questions évaluatives pour un texte donné.
+        Génère des questions que le jury pourrait poser lors d'une soutenance.
 
         Returns:
             List[dict]: Liste de questions avec type et difficulté
         """
-        prompt = f"""Tu es un professeur expérimenté qui évalue des rapports de stage.
-Analyse le texte suivant et génère exactement {self.questions_per_chunk} questions pertinentes pour évaluer la compréhension et le travail de l'étudiant.
+        prompt = f"""Tu es un coach qui aide un étudiant à préparer sa soutenance de stage.
+Analyse le texte suivant extrait de son rapport et génère exactement {self.questions_per_chunk} questions que le jury pourrait lui poser.
 
 Les questions doivent être:
-- Variées (compréhension, analyse, vérification des compétences)
-- Précises et liées au contenu du texte
-- Utiles pour une soutenance orale
+- Orientées vers l'explication et la justification des choix
+- Centrées sur le "pourquoi" et le "comment" plutôt que le "quoi"
+- Représentatives des vraies questions de soutenance (techniques, méthodologiques, réflexives)
+
+Types de questions à varier:
+- Justification: "Pourquoi avez-vous choisi cette approche ?"
+- Approfondissement: "Pouvez-vous expliquer plus en détail comment... ?"
+- Réflexion: "Avec du recul, que feriez-vous différemment ?"
+- Technique: "Comment fonctionne concrètement... ?"
 
 Texte à analyser:
 ---
@@ -36,7 +42,7 @@ Réponds UNIQUEMENT avec un JSON valide (sans texte avant ou après) au format:
 [
   {{
     "content": "La question ici ?",
-    "type": "comprehension|evaluation|verification",
+    "type": "justification|approfondissement|reflexion|technique",
     "difficulty": "easy|medium|hard"
   }}
 ]
