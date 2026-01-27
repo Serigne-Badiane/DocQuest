@@ -79,8 +79,8 @@ export const analysisApi = {
 // ==========================================
 
 export const spellingApi = {
-  check: (documentId, enhance = false) =>
-    api.get(`/spelling/documents/${documentId}?enhance=${enhance}`),
+  check: (documentId, enhance = false, refresh = false) =>
+    api.get(`/spelling/documents/${documentId}?enhance=${enhance}&refresh=${refresh}`),
 
   health: () => api.get('/spelling/health'),
 };

@@ -29,7 +29,8 @@ class Config:
     CHUNK_OVERLAP = int(os.getenv('CHUNK_OVERLAP', '200'))
 
     # Génération de questions
-    QUESTIONS_PER_CHUNK = int(os.getenv('QUESTIONS_PER_CHUNK', '4'))
+    QUESTIONS_PER_CHUNK = int(os.getenv('QUESTIONS_PER_CHUNK', '3'))
+    MAX_QUESTIONS = int(os.getenv('MAX_QUESTIONS', '50'))
 
     # Uploads
     UPLOAD_FOLDER = os.getenv('UPLOAD_FOLDER', '/app/uploads')

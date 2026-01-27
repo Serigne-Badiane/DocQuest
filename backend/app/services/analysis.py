@@ -46,11 +46,12 @@ class AnalysisService:
         Calcule un score de qualité de 0 à 100%.
 
         Critères:
-        - Longueur appropriée (20%)
-        - Diversité du vocabulaire (25%)
-        - Équilibre des sections (25%)
+        - Longueur appropriée (15%)
+        - Diversité du vocabulaire (20%)
+        - Équilibre des sections (20%)
         - Absence de répétitions excessives (15%)
-        - Présence de termes techniques (15%)
+        - Présence de termes techniques (10%)
+        - Orthographe (20%)
         """
         scores = {}
 
@@ -120,13 +121,26 @@ class AnalysisService:
             tech_score = max(50, 100 - (technical_density - 20) * 2)
         scores["technical"] = tech_score
 
+        # 6. Orthographe (20%) - basé sur le nombre d'erreurs détectées
+        spelling_error_count = document.spelling_error_count or 0
+        word_count = len(words)
+        if word_count > 0:
+            # Ratio d'erreurs pour 1000 mots
+            error_rate = (spelling_error_count / word_count) * 1000
+            # 0 erreur/1000 mots = 100%, 10+ erreurs/1000 mots = 0%
+            spelling_score = max(0, min(100, 100 - (error_rate * 10)))
+        else:
+            spelling_score = 100
+        scores["spelling"] = spelling_score
+
         # Score global pondéré
         total_score = (
-            scores["length"] * 0.20 +
-            scores["vocabulary"] * 0.25 +
-            scores["balance"] * 0.25 +
+            scores["length"] * 0.15 +
+            scores["vocabulary"] * 0.20 +
+            scores["balance"] * 0.20 +
             scores["repetition"] * 0.15 +
-            scores["technical"] * 0.15
+            scores["technical"] * 0.10 +
+            scores["spelling"] * 0.20
         )
 
         # Météo basée sur le score

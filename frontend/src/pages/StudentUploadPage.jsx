@@ -9,6 +9,7 @@ const STAGE_LABELS = {
   chunking: 'Analyse de la structure...',
   embedding: 'Compréhension du contenu...',
   questions: 'Préparation des questions de soutenance...',
+  spelling: 'Vérification orthographique...',
   completed: 'Votre rapport est prêt !',
 };
 

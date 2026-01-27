@@ -32,6 +32,7 @@ def _process_document_worker(app, doc_id: int, file_path: str):
         from app.services.chunking import ChunkingService
         from app.services.embedding import EmbeddingService
         from app.services.llm import LLMService
+        from app.config import Config
 
         doc = Document.query.get(doc_id)
         if not doc:
@@ -71,6 +72,23 @@ def _process_document_worker(app, doc_id: int, file_path: str):
             embedding_service = EmbeddingService()
             llm_service = LLMService()
 
+            # Sélectionner les chunks pour la génération de questions
+            # On répartit uniformément pour couvrir tout le document
+            max_questions = Config.MAX_QUESTIONS
+            questions_per_chunk = Config.QUESTIONS_PER_CHUNK
+            max_chunks_for_questions = max_questions // questions_per_chunk
+
+            if total_chunks <= max_chunks_for_questions:
+                question_chunk_indices = set(range(total_chunks))
+            else:
+                # Sélectionner les chunks les plus espacés pour couvrir le document
+                step = total_chunks / max_chunks_for_questions
+                question_chunk_indices = set(
+                    int(i * step) for i in range(max_chunks_for_questions)
+                )
+
+            total_questions = 0
+
             for i, chunk_data in enumerate(chunks_data):
                 _update_progress(doc, 'embedding', i + 1, total_chunks)
 
@@ -94,26 +112,50 @@ def _process_document_worker(app, doc_id: int, file_path: str):
                 db.session.add(chunk)
                 db.session.flush()
 
-                # Générer les questions
-                _update_progress(doc, 'questions', i + 1, total_chunks)
+                # Générer les questions seulement pour les chunks sélectionnés
+                if i in question_chunk_indices and total_questions < max_questions:
+                    _update_progress(doc, 'questions', i + 1, total_chunks)
 
-                try:
-                    questions = llm_service.generate_questions(chunk_data['content'])
-                    logger.info(f"Document {doc_id}, chunk {i+1}/{total_chunks}: {len(questions)} questions générées")
+                    try:
+                        questions = llm_service.generate_questions(chunk_data['content'])
+                        logger.info(f"Document {doc_id}, chunk {i+1}/{total_chunks}: {len(questions)} questions générées")
 
-                    for q_data in questions:
-                        question = Question(
-                            chunk_id=chunk.id,
-                            content=q_data['content'],
-                            question_type=q_data.get('question_type'),
-                            difficulty=q_data.get('difficulty'),
-                            order_index=q_data.get('order_index', 0),
-                        )
-                        db.session.add(question)
-                except Exception as e:
-                    logger.warning(f"Document {doc_id}, chunk {i}: génération questions échouée - {e}")
+                        for q_data in questions:
+                            if total_questions >= max_questions:
+                                break
+                            question = Question(
+                                chunk_id=chunk.id,
+                                content=q_data['content'],
+                                question_type=q_data.get('question_type'),
+                                difficulty=q_data.get('difficulty'),
+                                order_index=q_data.get('order_index', 0),
+                            )
+                            db.session.add(question)
+                            total_questions += 1
+                    except Exception as e:
+                        logger.warning(f"Document {doc_id}, chunk {i}: génération questions échouée - {e}")
 
                 db.session.commit()
+
+            logger.info(f"Document {doc_id}: {total_questions} questions générées au total")
+
+            # === ÉTAPE 4: Analyse orthographique ===
+            _update_progress(doc, 'spelling', 0, 1)
+
+            try:
+                from app.services.spelling import SpellingService
+                spelling_service = SpellingService()
+                spelling_result = spelling_service.check_document(doc_id, enhance_with_llm=False)
+
+                # Stocker le résultat en cache dans le document
+                import json
+                doc.spelling_cache = json.dumps(spelling_result)
+                doc.spelling_error_count = spelling_result.get('total_errors', 0)
+                db.session.commit()
+
+                logger.info(f"Document {doc_id}: analyse orthographique terminée ({spelling_result.get('total_errors', 0)} erreurs)")
+            except Exception as e:
+                logger.warning(f"Document {doc_id}: analyse orthographique échouée - {e}")
 
             # === TERMINÉ ===
             doc.status = 'completed'

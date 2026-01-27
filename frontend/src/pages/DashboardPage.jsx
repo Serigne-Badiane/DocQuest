@@ -205,7 +205,7 @@ function DashboardPage() {
         {/* Détails du score */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(5, 1fr)',
+          gridTemplateColumns: 'repeat(6, 1fr)',
           gap: '1rem',
           marginTop: '2rem',
           paddingTop: '1.5rem',
@@ -216,7 +216,8 @@ function DashboardPage() {
             { key: 'vocabulary', label: 'Vocabulaire' },
             { key: 'balance', label: 'Équilibre' },
             { key: 'repetition', label: 'Répétitions' },
-            { key: 'technical', label: 'Technique' }
+            { key: 'technical', label: 'Technique' },
+            { key: 'spelling', label: 'Orthographe' }
           ].map(({ key, label }) => (
             <div key={key}>
               <div style={{

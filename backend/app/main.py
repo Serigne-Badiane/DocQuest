@@ -29,6 +29,18 @@ def create_app(config_class=Config):
         db.session.commit()
         db.create_all()
 
+        # Ajouter les colonnes manquantes si besoin (pas de migration Alembic)
+        try:
+            db.session.execute(db.text(
+                "ALTER TABLE documents ADD COLUMN IF NOT EXISTS spelling_cache TEXT"
+            ))
+            db.session.execute(db.text(
+                "ALTER TABLE documents ADD COLUMN IF NOT EXISTS spelling_error_count INTEGER"
+            ))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
     return app
 
 

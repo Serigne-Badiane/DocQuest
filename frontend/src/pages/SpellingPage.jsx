@@ -99,7 +99,24 @@ function SpellingPage() {
     setIgnoredErrors(new Set());
     setFixedErrors(new Set());
     setCurrentIndex(0);
-    loadData();
+    try {
+      setLoading(true);
+      const [docResponse, spellingResponse] = await Promise.all([
+        documentsApi.getById(docId),
+        spellingApi.check(docId, false, true)
+      ]);
+      setDocument(docResponse.data);
+      setErrors(spellingResponse.data.errors || []);
+      setByType(spellingResponse.data.by_type || {});
+      localStorage.setItem(cacheKey, JSON.stringify({
+        data: spellingResponse.data,
+        timestamp: Date.now()
+      }));
+    } catch (err) {
+      setError(err.response?.data?.error || 'Erreur lors du chargement');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const activeErrors = errors.filter(

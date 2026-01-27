@@ -26,6 +26,10 @@ class Document(db.Model):
 
     error_message = db.Column(db.Text)
 
+    # Cache orthographique
+    spelling_cache = db.Column(db.Text)           # JSON des résultats
+    spelling_error_count = db.Column(db.Integer)   # Nombre d'erreurs
+
     # Progression du traitement
     progress_current = db.Column(db.Integer, default=0)  # Chunk actuel
     progress_total = db.Column(db.Integer, default=0)    # Total de chunks
